@@ -1,0 +1,21 @@
+{
+  "name": "encyclopedie-si",
+  "version": "1.0.0",
+  "description": "Encyclopédie de transmission du système d'information",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1182.0",
+    "@aws-sdk/lib-storage": "^3.1182.0",
+    "archiver": "^8.0.0",
+    "dompurify": "^3.5.0",
+    "express": "^5.3.0",
+    "marked": "^18.4.0",
+    "multer": "^2.5.0"
+  }
+}
