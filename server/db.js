@@ -6,7 +6,16 @@ import { hashPassword } from './auth.js';
 export const DATA_DIR = process.env.DATA_DIR || path.resolve('data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-export const db = new DatabaseSync(path.join(DATA_DIR, 'encyclopedia.db'));
+function openDatabase() {
+  try {
+    return new DatabaseSync(path.join(DATA_DIR, 'encyclopedia.db'));
+  } catch (e) {
+    console.error(`[db] Cannot open the database in ${DATA_DIR}: ${e.message}`);
+    console.error('[db] Check that the data folder mounted on /data exists and is writable by the container.');
+    throw e;
+  }
+}
+export const db = openDatabase();
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 
 const now = () => new Date().toISOString();

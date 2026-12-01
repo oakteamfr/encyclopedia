@@ -11,6 +11,8 @@ services:
     volumes:
       - ./data:/data                # database (SQLite) + temporary upload files
     environment:
+      PUID: "1000"                  # user the app runs as (the data folder is chowned to it)
+      PGID: "1000"
       TZ: Europe/Zurich               # change to the client time zone if needed
       # --- First administrator (only used on the very first start) ---
       ADMIN_USERNAME: admin
