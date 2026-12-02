@@ -121,3 +121,15 @@ that can be turned into a content bundle of server sheets.
 Set-ExecutionPolicy -Scope Process Bypass
 .\Get-HyperVInventory.ps1 -ComputerName HV01,HV02
 ```
+
+`tools/Get-UniFiInventory.ps1` — read-only UniFi (Ubiquiti) inventory from the UniFi Network controller
+(UDM / Cloud Gateway / Cloud Key / self-hosted): devices with model, serial, firmware, IP and uplink, every switch
+port (profile, native VLAN, PoE, LLDP neighbor), networks/VLANs, Wi-Fi SSIDs, port profiles, port forwards, firewall
+rules and static routes. Secrets (Wi-Fi passphrases, VPN/RADIUS keys) are stripped. Outputs CSV files,
+`Encyclopedia-Inventory.csv`, `Encyclopedia-IPPlan.csv` and a JSON file for building a content bundle.
+
+```powershell
+.\Get-UniFiInventory.ps1 -Controller https://192.168.1.1      # UniFi OS console
+.\Get-UniFiInventory.ps1 -Controller https://unifi:8443        # self-hosted Network Application
+```
+Use a local UniFi account (not a ui.com account, no MFA); a "View Only" admin is enough.
