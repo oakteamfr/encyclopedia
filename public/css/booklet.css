@@ -59,7 +59,7 @@
 .md pre{background:#141c27;color:#e4e9f0;border-radius:8px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.5}
 .md pre code{background:none;border:0;padding:0;color:inherit}
 .md table{border-collapse:collapse;width:100%;font-size:.93em;display:block;overflow-x:auto}
-.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top;overflow-wrap:normal;word-break:normal}
 .md th{background:#f4f6f9}
 .md blockquote{border-left:4px solid #c9d1db;padding:8px 16px;color:#444;background:#fafbfc;border-radius:0 6px 6px 0}
 .md img{max-width:100%;height:auto;border-radius:6px}
