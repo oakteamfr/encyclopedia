@@ -133,3 +133,13 @@ rules and static routes. Secrets (Wi-Fi passphrases, VPN/RADIUS keys) are stripp
 .\Get-UniFiInventory.ps1 -Controller https://unifi:8443        # self-hosted Network Application
 ```
 Use a local UniFi account (not a ui.com account, no MFA); a "View Only" admin is enough.
+
+`tools/Get-GLPIInventory.ps1` - read-only export of the GLPI asset inventory through the GLPI REST API:
+computers (OS, CPU, RAM, disks, volumes, IP/MAC, antivirus, warranty), monitors, printers, network equipment,
+phones and peripherals, with state (in use / in stock...) and location. Optional `-IncludeSoftware`.
+
+```powershell
+.\Get-GLPIInventory.ps1 -GlpiUrl https://172.16.1.19 -UserToken <user API token> [-AppToken <app token>]
+```
+Enable the REST API in GLPI (Setup > General > API) and generate an API token for a read-only user
+(My settings > Remote access keys).
