@@ -1,7 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
     UniFi (Ubiquiti) inventory: devices, switch ports, uplinks/topology, networks/VLANs, Wi-Fi,
-    port profiles, port forwards, firewall rules and routes — for every site of a UniFi Network controller.
+    port profiles, port forwards, firewall rules and routes - for every site of a UniFi Network controller.
 
 .DESCRIPTION
     Read-only: the script only reads the configuration (GET requests). It never changes anything.
@@ -15,7 +15,7 @@
       - Devices.csv, Ports.csv, Networks.csv, WiFi.csv, PortProfiles.csv, PortForwards.csv, FirewallRules.csv, Routes.csv
       - Encyclopedia-Inventory.csv   (Encyclopedia > Inventory > Import CSV)
       - Encyclopedia-IPPlan.csv      (Encyclopedia > IP Plan > Import CSV)
-      - UniFi-Inventory.json         (everything, secrets removed — send this one to build the encyclopedia articles)
+      - UniFi-Inventory.json         (everything, secrets removed - send this one to build the encyclopedia articles)
 
 .PARAMETER Controller
     Controller URL, e.g. https://192.168.1.1 (UniFi OS) or https://unifi.local:8443 (self-hosted).
@@ -97,7 +97,7 @@ function Get-UniFi {
         if ($null -ne $json.data) { return @($json.data) }
         return @($json)
     } catch {
-        Write-Verbose "  (not available: $Path — $($_.Exception.Message))"
+        Write-Verbose "  (not available: $Path - $($_.Exception.Message))"
         return @()
     }
 }
@@ -256,7 +256,7 @@ foreach ($s in $sites) {
 
         $encInv.Add([pscustomobject]@{
             'Name' = $row.Name; 'Category' = $row.Category
-            'Role' = "$($row.Category) — UniFi $($row.Type)"
+            'Role' = "$($row.Category) - UniFi $($row.Type)"
             'IP address' = $row.IP; 'VLAN' = ''; 'MAC address' = $row.MAC; 'Location' = $sname
             'Manufacturer' = 'Ubiquiti'; 'Model' = (@($row.ModelName, $row.Model) | Where-Object { $_ } | Select-Object -First 1)
             'Serial number' = $row.Serial; 'OS / Firmware' = "UniFi $($row.Firmware)"

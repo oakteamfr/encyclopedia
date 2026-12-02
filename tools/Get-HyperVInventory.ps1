@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Hyper-V inventory: hosts, virtual switches, VMs, vCPU, memory, disks, network adapters, VLANs,
     checkpoints, replication, integration services and guest OS.
@@ -344,13 +344,13 @@ foreach ($computer in $ComputerName) {
         # detailed section per VM
         [void]$mdDetails.AppendLine("#### $($vm.Name)")
         if ($vm.Notes) { [void]$mdDetails.AppendLine("> $(Escape-Md $vm.Notes)"); [void]$mdDetails.AppendLine("") }
-        [void]$mdDetails.AppendLine("- **State:** $($vm.State) · Generation $($vm.Generation) · config version $($vm.Version)")
+        [void]$mdDetails.AppendLine("- **State:** $($vm.State) - Generation $($vm.Generation) - config version $($vm.Version)")
         [void]$mdDetails.AppendLine("- **Processor:** $($proc.Count) vCPU (reserve $($proc.Reserve)%, limit $($proc.Maximum)%)")
-        [void]$mdDetails.AppendLine("- **Memory:** $ramText · assigned $($vmRow.MemoryAssigned)")
+        [void]$mdDetails.AppendLine("- **Memory:** $ramText - assigned $($vmRow.MemoryAssigned)")
         [void]$mdDetails.AppendLine("- **Automatic start / stop:** $($vmRow.AutomaticStart) / $($vmRow.AutomaticStop)")
-        [void]$mdDetails.AppendLine("- **Checkpoints:** $($snaps.Count) ($($vmRow.CheckpointType))$(if ($snaps.Count) { ' — ' + (Escape-Md $vmRow.CheckpointNames) })")
+        [void]$mdDetails.AppendLine("- **Checkpoints:** $($snaps.Count) ($($vmRow.CheckpointType))$(if ($snaps.Count) { ' - ' + (Escape-Md $vmRow.CheckpointNames) })")
         [void]$mdDetails.AppendLine("- **Replication:** $($vmRow.Replication)$(if ($vmRow.ReplicaServer) { ' to ' + $vmRow.ReplicaServer })")
-        if ($fw) { [void]$mdDetails.AppendLine("- **Secure Boot:** $($vmRow.SecureBoot) ($($vmRow.SecureBootTemplate)) · vTPM: $($vmRow.vTPM)") }
+        if ($fw) { [void]$mdDetails.AppendLine("- **Secure Boot:** $($vmRow.SecureBoot) ($($vmRow.SecureBootTemplate)) - vTPM: $($vmRow.vTPM)") }
         [void]$mdDetails.AppendLine("- **Files:** $(Escape-Md $vm.ConfigurationLocation)")
         [void]$mdDetails.AppendLine("")
         if ($vmDisks.Count) {
@@ -367,7 +367,7 @@ foreach ($computer in $ComputerName) {
         }
     }
     [void]$md.AppendLine("")
-    [void]$md.AppendLine("### VM details — $($hostRow.Host)")
+    [void]$md.AppendLine("### VM details - $($hostRow.Host)")
     [void]$md.AppendLine("")
     [void]$md.Append($mdDetails.ToString())
 
