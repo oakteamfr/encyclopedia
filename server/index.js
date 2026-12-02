@@ -592,7 +592,7 @@ app.get('/api/export', need('admin'), wrap(async (req, res) => {
 const vendor = (p) => path.join(ROOT, 'node_modules', p);
 app.get('/vendor/marked.js', (req, res) => res.sendFile(vendor('marked/lib/marked.umd.js')));
 app.get('/vendor/purify.js', (req, res) => res.sendFile(vendor('dompurify/dist/purify.min.js')));
-app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html', maxAge: '1h' }));
+app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html', maxAge: 0, setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(ROOT, 'public', 'index.html')));
 
 // ---------- errors ----------
