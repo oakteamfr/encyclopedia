@@ -85,3 +85,39 @@ Data in `./data` and in MinIO is kept.
 - Node.js 24 (Alpine), Express, built-in SQLite (`node:sqlite`) with FTS5 full-text search, AWS SDK v3 for S3/MinIO.
 - Data volume: `/data` · Port: `8080` · Health check: `GET /healthz`.
 - Environment variables: see `docker-compose.yml`.
+
+## Importing content (bundles)
+
+**Settings → Import content** loads a `.json` bundle, shows a preview (new / updated items), then imports it.
+Re-importing an updated bundle updates the same items: articles are matched by section + title (the previous
+version stays in the article history), inventory items and networks by name, contacts by company + name,
+checklist items by label. Empty fields in a bundle never erase existing values in the registers.
+
+```json
+{
+  "format": "encyclopedia-bundle", "version": 1,
+  "sections": [{ "title": "Servers & Virtualization", "icon": "server", "description": "…" }],
+  "articles": [{ "section": "Servers & Virtualization", "title": "SRV-DC01 — Domain controller",
+                 "kind": "asset", "summary": "…", "tags": "hyper-v, vm", "content": "Markdown…" }],
+  "assets":   [{ "name": "SRV-DC01", "category": "Virtual machine", "ip": "192.168.20.11", "vlan": "20",
+                 "article": "SRV-DC01 — Domain controller" }],
+  "networks": [{ "name": "Servers", "vlan": "20", "cidr": "192.168.20.0/24", "gateway": "192.168.20.1" }],
+  "contacts": [{ "company": "…", "scope": "…" }],
+  "checklist": [{ "label": "…", "section": "Servers & Virtualization" }]
+}
+```
+
+`kind` is one of `procedure`, `asset`, `decision`, `note`. Asset fields: `name, category, role, ip, vlan, mac,
+location, manufacturer, model, serial, os, warranty, notes` (+ `article` = title of the article to link).
+
+## Tools
+
+`tools/Get-HyperVInventory.ps1` — read-only Hyper-V inventory (hosts, switches, VMs, vCPU, memory, disks,
+network adapters, VLANs, checkpoints, replication, guest OS). Outputs CSV files, an
+`Encyclopedia-Inventory.csv` ready for **Inventory → Import CSV**, a Markdown report and a JSON file
+that can be turned into a content bundle of server sheets.
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\Get-HyperVInventory.ps1 -ComputerName HV01,HV02
+```

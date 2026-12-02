@@ -927,7 +927,7 @@ async function editSection(sec) {
 }
 
 async function viewAdmin(main, tab) {
-  const tabs = [['general', 'General'], ['sections', 'Sections'], ['users', 'Users'], ['backup', 'Backup & export'], ['activity', 'Activity log']];
+  const tabs = [['general', 'General'], ['sections', 'Sections'], ['users', 'Users'], ['import', 'Import content'], ['backup', 'Backup & export'], ['activity', 'Activity log']];
   main.innerHTML = `<div class="page narrow">
     <div class="page-head"><div class="ph-icon">${icon('settings', 22)}</div><div class="grow"><h1>Settings</h1><p>Branding, structure, accounts and backups.</p></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<a href="#/admin/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</div>
@@ -1026,6 +1026,34 @@ async function viewAdmin(main, tab) {
           <li>Include the application data folder (database) in a <b>Hyper Backup</b> task.</li>
           <li>Include the MinIO data folder (or the MinIO bucket) in the same backup.</li>
           <li>Download a full export after each major update and store it off-site.</li></ul></div>`;
+  }
+
+  if (tab === 'import') {
+    el.innerHTML = `<div class="card card-pad" style="margin-bottom:14px"><h3>${icon('upload', 16)} Import a content bundle</h3>
+        <p class="muted" style="margin-top:0">A bundle is a <code>.json</code> file containing ready-made articles, inventory items, networks, contacts and checklist items
+        (for example the server sheets generated from a Hyper-V inventory). Existing items with the same title or name are <b>updated</b> (the previous version of an article stays in its history); new ones are created.</p>
+        <label class="btn primary">${icon('file', 15)} Choose a bundle file…<input type="file" accept=".json,application/json" hidden id="bundle-in"></label></div>
+      <div id="bundle-preview"></div>`;
+    const kinds = [['sections', 'Sections'], ['articles', 'Articles'], ['assets', 'Inventory'], ['networks', 'IP plan'], ['contacts', 'Contacts'], ['checklist', 'Checklist']];
+    const showReport = (rep, bundle, fileName) => {
+      const rows = kinds.flatMap(([k, l]) => rep[k].map((x) => `<tr style="cursor:default"><td>${l}</td><td><span class="pill" style="--k:${x.action === 'create' ? 'var(--ok)' : 'var(--warn)'}">${x.action === 'create' ? 'New' : 'Update'}</span></td><td>${esc(x.title)}${x.section ? ` <span class="faint">· ${esc(x.section)}</span>` : ''}</td></tr>`)).join('');
+      const total = kinds.reduce((n, [k]) => n + rep[k].length, 0);
+      $('#bundle-preview').innerHTML = `<div class="card card-pad" style="margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1"><b>${rep.dryRun ? 'Preview' : 'Imported'}: ${esc(fileName)}</b><div class="muted" style="font-size:13px">${kinds.map(([k, l]) => rep[k].length ? `${rep[k].length} ${l.toLowerCase()}` : '').filter(Boolean).join(' · ') || 'Nothing to import'}</div></div>
+          ${rep.dryRun && total ? `<button class="btn primary" id="bundle-go">${icon('check', 15)} Import now</button>` : ''}</div>
+          ${rep.warnings.length ? `<div class="callout callout-warning" style="border-left:4px solid;padding:8px 14px;margin-top:12px;border-radius:0 6px 6px 0">${rep.warnings.map(esc).join('<br>')}</div>` : ''}</div>
+        ${total ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Action</th><th>Item</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}`;
+      $('#bundle-go')?.addEventListener('click', async () => {
+        try { const r = await api('POST', '/api/import', { bundle }); toast('Import complete.'); await refreshNav(); showReport(r, bundle, fileName); } catch (e) { fail(e); }
+      });
+    };
+    $('#bundle-in').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      e.target.value = '';
+      let bundle;
+      try { bundle = JSON.parse(await f.text()); } catch { return toast('This file is not valid JSON.', true); }
+      try { showReport(await api('POST', '/api/import?dry=1', { bundle }), bundle, f.name); } catch (err) { fail(err); }
+    });
   }
 
   if (tab === 'activity') {

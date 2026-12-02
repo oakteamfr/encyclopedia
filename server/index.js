@@ -9,6 +9,7 @@ import { hashPassword, verifyPassword, newToken, ROLES, roleAtLeast, passwordPro
 import { initStorage, storageStatus, putFile, getObject, removeObject, driver } from './storage.js';
 import { REGISTERS, CHECK_STATUS, KINDS } from '../public/js/shared.js';
 import { streamExport } from './export.js';
+import { runImport } from './import.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -25,7 +26,7 @@ await initStorage();
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '50mb' }));
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -517,6 +518,17 @@ app.get('/api/booklet', need('reader'), (req, res) => {
     checklist: db.prepare('SELECT * FROM checklist ORDER BY position, id').all(),
     media: db.prepare('SELECT id, title, original_name, mime, size, description, article_id FROM media ORDER BY title').all(),
   });
+});
+
+// ---------- content bundle import ----------
+app.post('/api/import', need('editor'), (req, res) => {
+  const dryRun = req.query.dry === '1';
+  const report = runImport(req.body?.bundle, { dryRun, user: who(req) });
+  if (!dryRun) {
+    const n = (k) => report[k].length;
+    logActivity(who(req), 'imported content bundle', `${n('articles')} article(s), ${n('assets')} asset(s), ${n('networks')} network(s)`);
+  }
+  res.json({ dryRun, ...report });
 });
 
 // ---------- admin ----------
