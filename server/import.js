@@ -10,7 +10,7 @@
 //                  "article": "SRV-DC01 — Domain controller" }],                                   // link by article title
 //   "networks": [{ "name": "Servers", "vlan": "20", "cidr": "192.168.20.0/24", … }],
 //   "contacts": [{ "company": "…", … }],
-//   "checklist": [{ "label": "…", "section": "…", "owner": "…" }]
+//   "checklist": [{ "label": "…", "section": "…", "owner": "…", "status": "pending|delivered|acknowledged" }]
 // }
 // Matching (so a bundle can be imported again to update): sections by title, articles by
 // section + title, assets by name, networks by name, contacts by company + name, checklist by label.
@@ -119,8 +119,9 @@ export function runImport(bundle, { dryRun, user }) {
       const sec = c.section ? ensureSection(c.section) : null;
       const prev = db.prepare('SELECT * FROM checklist WHERE label = ? COLLATE NOCASE').get(label);
       if (prev) {
-        db.prepare('UPDATE checklist SET section_id = ?, owner = ?, notes = ?, updated_at = ? WHERE id = ?')
-          .run(sec?.id ?? prev.section_id, s(c.owner, 200) || prev.owner, s(c.notes, 5000) || prev.notes, now(), prev.id);
+        db.prepare('UPDATE checklist SET section_id = ?, owner = ?, notes = ?, status = ?, updated_at = ? WHERE id = ?')
+          .run(sec?.id ?? prev.section_id, s(c.owner, 200) || prev.owner, s(c.notes, 5000) || prev.notes,
+            CHECK_STATUS[c.status] ? c.status : prev.status, now(), prev.id);
         report.checklist.push({ action: 'update', title: label });
       } else {
         const pos = db.prepare('SELECT COALESCE(MAX(position), 0) + 1 p FROM checklist').get().p;
