@@ -319,6 +319,7 @@ async function viewSection(main, id) {
       <div class="grow"><h1>${esc(sec.title)}</h1><p>${esc(sec.description)}</p></div>
       <div class="actions">
         ${can('admin') ? `<button class="btn" id="edit-sec">${icon('edit', 15)} Edit section</button>` : ''}
+        ${can('editor') && arts.length ? `<button class="btn" id="move-arts">${icon('move', 15)} Move articles</button>` : ''}
         ${can('editor') ? `<a class="btn primary" href="#/article/new?section=${id}">${icon('plus', 15)} New article</a>` : ''}
       </div></div>
     <div class="art-list" id="art-list">
@@ -343,7 +344,45 @@ async function viewSection(main, id) {
       viewSection(main, id);
     } catch (err) { fail(err); }
   }));
+  $('#move-arts', main)?.addEventListener('click', async () => {
+    if (await moveArticles(arts, id, [])) viewSection(main, id);
+  });
   $('#edit-sec', main)?.addEventListener('click', () => editSection(sec).then((ok) => ok && refreshNav().then(() => viewSection(main, id))));
+}
+
+// Move articles to another section. `arts` = [{id, title}], `fromId` = current section (excluded from the targets).
+async function moveArticles(arts, fromId, preselect = arts.map((a) => a.id)) {
+  const targets = S.boot.sections.filter((s) => s.id !== fromId);
+  if (!targets.length) { toast('There is no other section to move to.', true); return false; }
+  const many = arts.length > 1;
+  return modal({
+    title: many ? 'Move articles to another section' : 'Move article to another section',
+    body: `<form id="mvf" style="display:flex;flex-direction:column;gap:14px">
+      <label class="f">Destination section<select class="input" name="section_id">${targets.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select></label>
+      ${many ? `<div class="f" style="font-size:12.5px;font-weight:600;color:#3d4756">Articles to move
+        <label style="font-weight:500;display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="mv-all"> Select all</label>
+        <div class="mv-list">${arts.map((a) => `<label><input type="checkbox" name="id" value="${a.id}" ${preselect.includes(a.id) ? 'checked' : ''}> <span>${esc(a.title)}</span></label>`).join('')}</div></div>`
+        : `<p class="muted" style="margin:0">Article: <b>${esc(arts[0].title)}</b></p>`}
+      <p class="faint" style="margin:0;font-size:12.5px">${many ? 'The articles keep their content, history, attachments and links; they are added' : 'The article keeps its content, history, attachments and links; it is added'} at the end of the destination section.</p></form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn primary" data-ok>${icon('move', 15)} Move</button>`,
+    onMount: (bg, close) => {
+      const boxes = [...bg.querySelectorAll('input[name=id]')], all = bg.querySelector('#mv-all');
+      const sync = () => { if (all) { const n = boxes.filter((b) => b.checked).length; all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; } };
+      all?.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); });
+      boxes.forEach((b) => b.addEventListener('change', sync)); sync();
+      bg.querySelector('[data-ok]').addEventListener('click', async () => {
+        const f = bg.querySelector('#mvf');
+        const ids = many ? boxes.filter((b) => b.checked).map((b) => Number(b.value)) : [arts[0].id];
+        if (!ids.length) { toast('Select at least one article.', true); return; }
+        const sid = Number(f.section_id.value), dest = targets.find((s) => s.id === sid);
+        try {
+          const r = await api('POST', '/api/articles/move', { ids, section_id: sid });
+          toast(`${r.moved} article${r.moved > 1 ? 's' : ''} moved to ${dest.title}.`);
+          await refreshNav(); close(sid);
+        } catch (e) { fail(e); }
+      });
+    },
+  });
 }
 
 // ================= article view =================
@@ -371,6 +410,7 @@ async function viewArticle(main, id) {
           ${can('editor') ? `<a class="btn primary" href="#/article/${a.id}/edit">${icon('edit', 15)} Edit article</a>` : ''}
           <button class="btn" onclick="window.print()">${icon('printer', 15)} Print / PDF</button>
           <a class="btn" href="#/article/${a.id}/history">${icon('history', 15)} History (${a.revision_count})</a>
+          ${can('editor') ? `<button class="btn" id="move-art">${icon('move', 15)} Move to another section</button>` : ''}
           ${can('editor') ? `<button class="btn danger" id="del-art">${icon('trash', 15)} Delete</button>` : ''}
         </div></div>
         <div class="card toc-card hidden" id="toc-card"><h4>On this page</h4><div class="toc" id="toc"></div></div>
@@ -386,6 +426,9 @@ async function viewArticle(main, id) {
     $('#toc').innerHTML = heads.map((h) => `<a href="javascript:void 0" data-id="${h.id}" class="${h.level === 'H3' ? 'h3' : ''}">${esc(h.text)}</a>`).join('');
     $$('#toc a').forEach((l) => l.addEventListener('click', () => document.getElementById(l.dataset.id)?.scrollIntoView({ behavior: 'smooth' })));
   }
+  $('#move-art')?.addEventListener('click', async () => {
+    if (await moveArticles([a], a.section?.id ?? null)) viewArticle(main, id);
+  });
   $('#del-art')?.addEventListener('click', async () => {
     if (!(await confirmDialog(`Delete the article <b>${esc(a.title)}</b>? Its history will be deleted too.`))) return;
     try { await api('DELETE', `/api/articles/${a.id}`); toast('Article deleted.'); await refreshNav(); go(a.section ? `#/section/${a.section.id}` : '#/'); } catch (e) { fail(e); }
@@ -919,7 +962,8 @@ async function editSection(sec) {
         try { if (isNew) await api('POST', '/api/sections', body); else await api('PUT', `/api/sections/${sec.id}`, body); toast('Section saved.'); close(true); } catch (e) { fail(e); }
       });
       bg.querySelector('[data-del]')?.addEventListener('click', async () => {
-        if (!(await confirmDialog(`Delete the section <b>${esc(sec.title)}</b>? It must be empty.`))) return;
+        if (sec.article_count > 0) { toast(`This section still contains ${sec.article_count} article(s): move them first (button “Move articles” on the section page).`, true); return; }
+        if (!(await confirmDialog(`Delete the section <b>${esc(sec.title)}</b>?`))) return;
         try { await api('DELETE', `/api/sections/${sec.id}`); toast('Section deleted.'); close(true); go('#/admin/sections'); } catch (e) { fail(e); }
       });
     },

@@ -198,7 +198,7 @@ app.delete('/api/sections/:id', need('admin'), (req, res) => {
   const s = db.prepare('SELECT * FROM sections WHERE id = ?').get(Number(req.params.id));
   if (!s) throw httpError(404, 'Section not found.');
   const n = db.prepare('SELECT COUNT(*) c FROM articles WHERE section_id = ?').get(s.id).c;
-  if (n > 0) throw httpError(400, `This section still contains ${n} article(s). Move or delete them first.`);
+  if (n > 0) throw httpError(400, `This section still contains ${n} article(s). Move them to another section (button “Move articles” on the section page) or delete them first.`);
   db.prepare('DELETE FROM sections WHERE id = ?').run(s.id);
   logActivity(who(req), 'deleted section', s.title);
   res.json({ ok: true });
@@ -243,6 +243,22 @@ app.post('/api/articles', need('editor'), (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(f.section_id, f.title, f.kind, f.summary, f.content, f.tags, f.position, now(), now(), who(req));
   logActivity(who(req), 'created article', f.title);
   res.json({ id: Number(r.lastInsertRowid) });
+});
+
+// Move one or more articles to another section (appended at the end of the target section).
+app.post('/api/articles/move', need('editor'), (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter(Number.isInteger))];
+  const target = db.prepare('SELECT id, title FROM sections WHERE id = ?').get(Number(req.body?.section_id));
+  if (!target) throw httpError(400, 'Choose the destination section.');
+  if (!ids.length) throw httpError(400, 'Select at least one article.');
+  const arts = ids.map((id) => db.prepare('SELECT id, title, section_id FROM articles WHERE id = ?').get(id)).filter(Boolean)
+    .filter((a) => a.section_id !== target.id);
+  let pos = db.prepare('SELECT COALESCE(MAX(position), 0) m FROM articles WHERE section_id = ?').get(target.id).m;
+  const st = db.prepare('UPDATE articles SET section_id = ?, position = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try { for (const a of arts) st.run(target.id, ++pos, a.id); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+  for (const a of arts) logActivity(who(req), 'moved article', `${a.title} → ${target.title}`);
+  res.json({ ok: true, moved: arts.length });
 });
 
 app.put('/api/articles/:id', need('editor'), (req, res) => {

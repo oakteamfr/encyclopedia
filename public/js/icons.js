@@ -56,6 +56,7 @@ const P = {
   grip: '<path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/>',
   arrowup: '<path d="m18 15-6-6-6 6"/>',
   arrowdown: '<path d="m6 9 6 6 6-6"/>',
+  move: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13.5h6m-2.5-2.5 2.5 2.5-2.5 2.5"/>',
 };
 
 export const ICON_NAMES = ['book', 'map', 'network', 'server', 'monitor', 'mail', 'database', 'shield', 'phone', 'app', 'briefcase', 'list', 'history', 'box', 'film', 'wifi', 'cloud', 'printer', 'key', 'users', 'settings', 'archive', 'file', 'lock'];

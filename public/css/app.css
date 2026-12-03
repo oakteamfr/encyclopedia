@@ -116,6 +116,9 @@ h2.h{font-size:16px;margin:0 0 12px}
 .art-row .move{display:flex;flex-direction:column}
 .art-row .move button{border:0;background:none;color:var(--faint);cursor:pointer;padding:1px}
 .art-row .move button:hover{color:var(--accent)}
+.mv-list{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:500}
+.mv-list label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.mv-list input{margin-top:3px}
 
 /* ---------- article view ---------- */
 .art-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px}
