@@ -9,11 +9,31 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const can = (role) => ({ reader: 0, editor: 1, admin: 2 })[S.me?.role] >= ({ reader: 0, editor: 1, admin: 2 })[role];
 
+// Read requests are bounded in time and retried: over a VPN a request can stall (lost packets,
+// stale connection); without a timeout the page would stay on "Loading…" forever.
+const READ_TIMEOUTS_MS = [10000, 15000, 20000]; // 3 attempts, about 45 s at most
+async function fetchWithTimeout(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); } finally { clearTimeout(t); }
+}
 async function api(method, url, body) {
   const opts = { method, headers: { 'X-Requested-With': 'encyclopedia' }, credentials: 'same-origin' };
   if (body instanceof FormData) opts.body = body;
   else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-  const r = await fetch(url, opts);
+  let r;
+  if (method === 'GET') {
+    for (let i = 1; ; i++) {
+      try { opts.cache = 'no-store'; r = await fetchWithTimeout(url, opts, READ_TIMEOUTS_MS[i - 1]); break; }
+      catch (e) {
+        if (i >= READ_TIMEOUTS_MS.length) throw Object.assign(new Error('The server did not answer. Check your network or VPN connection, then retry.'), { network: true });
+        await new Promise((ok) => setTimeout(ok, 400 * i));
+      }
+    }
+  } else {
+    try { r = await fetch(url, opts); }
+    catch { throw new Error('The server could not be reached. Check your network or VPN connection, then retry.'); }
+  }
   if (r.status === 401 && !url.endsWith('/login')) { S.me = null; renderLogin(); throw new Error('Session expired. Please sign in again.'); }
   const data = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text();
   if (!r.ok) throw new Error(data?.error || `Request failed (${r.status})`);
@@ -109,8 +129,10 @@ window.addEventListener('hashchange', () => {
   route();
 });
 
+let routeSeq = 0;
 async function route() {
   if (!S.me) return;
+  const seq = ++routeSeq;
   const { parts, query } = parseHash();
   const main = $('#main');
   $('.shell')?.classList.remove('nav-open');
@@ -134,7 +156,10 @@ async function route() {
     if (a === 'admin' && can('admin')) return await viewAdmin(main, b || 'general');
     main.innerHTML = `<div class="page"><div class="empty">${icon('info', 32)}<p>Page not found.</p><a class="btn" href="#/">Back to home</a></div></div>`;
   } catch (e) {
-    main.innerHTML = `<div class="page"><div class="empty">${icon('info', 32)}<p>${esc(e.message)}</p><a class="btn" href="#/">Back to home</a></div></div>`;
+    if (seq !== routeSeq) return; // the user has already moved to another page
+    main.innerHTML = `<div class="page"><div class="empty">${icon('info', 32)}<p>${esc(e.message)}</p>
+      <div style="display:flex;gap:8px;justify-content:center"><button class="btn primary" id="retry-route">Retry</button><a class="btn" href="#/">Back to home</a></div></div></div>`;
+    $('#retry-route', main)?.addEventListener('click', () => route());
   }
 }
 
@@ -1111,7 +1136,12 @@ async function viewAdmin(main, tab) {
 async function start() {
   try {
     await loadBoot();
-  } catch { return renderLogin(); }
+  } catch (e) {
+    if (!e.network) return renderLogin();
+    $('#app').innerHTML = `<div class="page" style="padding-top:18vh"><div class="empty">${icon('info', 32)}<p>${esc(e.message)}</p><button class="btn primary" id="retry-start">Retry</button></div></div>`;
+    $('#retry-start').addEventListener('click', () => start());
+    return;
+  }
   renderShell();
   route();
 }

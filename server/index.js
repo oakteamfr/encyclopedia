@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +27,9 @@ await initStorage();
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
+// Compress text responses (JSON, HTML, JS, CSS): far fewer packets, much more reliable over the VPN.
+// Media and exports are skipped (already compressed, or streamed with HTTP Range).
+app.use(compression({ threshold: 1024, filter: (req, res) => !req.path.startsWith('/api/media/') && !req.path.startsWith('/api/export') && compression.filter(req, res) }));
 app.use(express.json({ limit: '50mb' }));
 
 app.use((req, res, next) => {
@@ -623,6 +627,11 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: status >= 500 ? `Server error: ${err.message}` : err.message });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`[encyclopedia] Listening on port ${PORT} — data: ${DATA_DIR} — media storage: ${storageStatus.message}`);
 });
+// Keep idle connections open longer than browsers and VPN gateways expect, so that a browser never
+// reuses a connection the server has just closed (Node's default is 5 s), and bound request time.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+server.requestTimeout = 0; // uploads and exports can be long
